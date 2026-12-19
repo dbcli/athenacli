@@ -1,3 +1,8 @@
+TBD
+=====
+
+* Fix missing-comma bugs in `completion_engine` (`\T` exact match, `JOIN ... USING (` tuple return, and schema-qualified `TABLE`/`VIEW`/`FUNCTION`/`TBLPROPERTIES` tuple return).
+
 1.7.0 (2026/04/23)
 =====
 

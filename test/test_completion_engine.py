@@ -2,7 +2,8 @@ import os
 import pytest
 
 from athenacli.packages.completion_engine import (
-    suggest_type, Column, Function, Alias, Keyword, Table, View
+    suggest_type, suggest_special, Column, Function, Alias, Keyword, Table,
+    View, Special, TableFormat
 )
 
 
@@ -57,3 +58,36 @@ def test_where_suggests_columns_functions(expression):
         Function(schema=None, filter=None),
         Alias(aliases=['tabl']),
         Keyword(last_token='WHERE'))
+
+
+@pytest.mark.parametrize('expression', ['\\T ', '\\T+ '])
+def test_table_format_special_command_exact_match(expression):
+    assert suggest_type(expression, expression) == (TableFormat(),)
+
+
+@pytest.mark.parametrize('expression', ['\\ ', '\\+ '])
+def test_table_format_does_not_match_backslash_substring(expression):
+    assert suggest_type(expression, expression) == (Keyword(), Special())
+
+
+def test_table_format_does_not_match_T_substring():
+    assert suggest_special('T ') == (Keyword(), Special())
+
+
+@pytest.mark.parametrize('col_list', ['', 'col1, '])
+def test_join_using_suggests_common_columns_tuple(col_list):
+    text = 'select * from abc inner join def using (' + col_list
+    assert suggest_type(text, text) == (
+        Column(tables=[(None, 'abc', None), (None, 'def', None)],
+               drop_unique=True),
+    )
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('DROP TABLE schema_name.obj_name', Table(schema='schema_name')),
+    ('DROP VIEW schema_name.obj_name', View(schema='schema_name')),
+    ('DROP FUNCTION schema_name.obj_name', Function(schema='schema_name')),
+    ('SHOW TBLPROPERTIES schema_name.obj_name', Table(schema='schema_name')),
+])
+def test_schema_qualified_object_suggests_tuple(text, expected):
+    assert suggest_type(text, text) == (expected,)
